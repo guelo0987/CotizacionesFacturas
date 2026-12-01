@@ -49,7 +49,8 @@ const PrestamoPdfModal = lazy(() =>
 );
 import { CampoNumero } from './campos/CampoNumero';
 import { useAccionAsync } from '../hooks/useAccionAsync';
-import { generateWhatsappLoanCuotaUrl } from '../utils/whatsapp';
+import { tarjetaRecordatorio, type DatosTarjeta } from '../utils/tarjetas';
+import { CompartirImagenModal } from './CompartirImagenModal';
 import {
   capitalPendiente,
   esRedito,
@@ -176,6 +177,8 @@ export const LoansView: React.FC<LoansViewProps> = ({
   // Cobro de «solo el rédito» (préstamos con cuotas) y abono a capital (a rédito)
   const [modoCobro, setModoCobro] = useState<'normal' | 'solo_redito'>('normal');
   const [pagoCapital, setPagoCapital] = useState<number | null>(null);
+  // Recordatorio de una cuota como imagen para WhatsApp
+  const [tarjetaWhatsapp, setTarjetaWhatsapp] = useState<DatosTarjeta | null>(null);
 
   const { ejecutando, ejecutar } = useAccionAsync();
 
@@ -1409,12 +1412,6 @@ export const LoansView: React.FC<LoansViewProps> = ({
 
                   const moraCuota = moraPendiente(cuota);
                   const { dias: diasMora } = calcularMoraCuota(selectedPrestamo, cuota, hoyISO);
-                  const recordatorio = generateWhatsappLoanCuotaUrl(
-                    selectedPrestamo,
-                    cuota,
-                    cli,
-                    state.settings
-                  );
 
                   return (
                     <div
@@ -1547,16 +1544,20 @@ export const LoansView: React.FC<LoansViewProps> = ({
                             </button>
                           ) : null}
 
-                          {cuota.es_capital ? null : (
-                            <a
-                              href={recordatorio}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                          {/* Recordatorio como imagen; una cuota pagada lleva su recibo */}
+                          {cuota.es_capital || cuota.estado === 'pagada' ? null : (
+                            <button
+                              onClick={() =>
+                                setTarjetaWhatsapp(
+                                  tarjetaRecordatorio(selectedPrestamo, cuota, cli, state.settings, hoyISO)
+                                )
+                              }
                               className="p-1 text-emerald-700 hover:text-emerald-800 bg-emerald-50 rounded-md border border-emerald-200"
                               title="Enviar recordatorio por WhatsApp"
+                              aria-label={`Enviar recordatorio de la ${etiquetaCuota(cuota, selectedPrestamo).toLowerCase()} por WhatsApp`}
                             >
                               <Share2 className="w-3 h-3" />
-                            </a>
+                            </button>
                           )}
                         </div>
                       </div>
@@ -2199,6 +2200,9 @@ export const LoansView: React.FC<LoansViewProps> = ({
             </form>
           </div>
         </div>
+      ) : null}
+      {tarjetaWhatsapp ? (
+        <CompartirImagenModal datos={tarjetaWhatsapp} onClose={() => setTarjetaWhatsapp(null)} />
       ) : null}
     </div>
   );

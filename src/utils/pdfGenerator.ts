@@ -220,6 +220,21 @@ export function descargarArchivo(archivo: File): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/**
+ * Convierte un elemento en una imagen PNG (para mandarla por WhatsApp).
+ * Con los colores traducidos, igual que los PDF: html2canvas no entiende
+ * `oklch()`.
+ */
+export async function generarImagenFile(element: HTMLElement, nombre: string): Promise<File> {
+  const { default: html2canvas } = await import('html2canvas');
+  const lienzo = await conColoresNormalizados(element, () =>
+    html2canvas(element, { scale: 3, backgroundColor: '#ffffff', logging: false, useCORS: true })
+  );
+  const blob = await new Promise<Blob | null>((resolver) => lienzo.toBlob(resolver, 'image/png'));
+  if (!blob) throw new Error('No se pudo crear la imagen.');
+  return new File([blob], nombre, { type: 'image/png' });
+}
+
 export type ResultadoCompartir = 'compartido' | 'cancelado' | 'sin-soporte';
 
 /**

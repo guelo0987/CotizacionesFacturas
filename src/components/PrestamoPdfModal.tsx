@@ -10,6 +10,7 @@ import {
 import { ReciboAbonoA4, ReciboAbonoTermico } from './documentos/DocumentoAbono';
 import { ReciboSaldoA4, ReciboSaldoTermico } from './documentos/DocumentoSaldo';
 import { saldoClienteHasta } from '../utils/creditos';
+import { tarjetaRecibo, tarjetaSaldo } from '../utils/tarjetas';
 
 /**
  * Qué se está imprimiendo: el comprobante del préstamo completo, el recibo
@@ -70,6 +71,7 @@ export const PrestamoPdfModal: React.FC<PrestamoPdfModalProps> = ({
         archivoBase={referencia}
         tituloCompartir={`Recibo de saldo ${referencia}`}
         textoWhatsapp={mensajeSaldo(prestamo, pagos, cliente, settings, saldoAFavor)}
+        imagenWhatsapp={tarjetaSaldo(prestamo, pagos, cliente, settings)}
         telefono={cliente?.telefono}
         onClose={onClose}
       >
@@ -111,6 +113,7 @@ export const PrestamoPdfModal: React.FC<PrestamoPdfModalProps> = ({
         archivoBase={referencia}
         tituloCompartir={`Recibo de abono ${referencia}`}
         textoWhatsapp={mensajeAbono(prestamo, cuota, pago, cliente, settings, saldoAFavor)}
+        imagenWhatsapp={tarjetaRecibo(prestamo, cuota, pago, cliente, settings)}
         telefono={cliente?.telefono}
         onClose={onClose}
       >

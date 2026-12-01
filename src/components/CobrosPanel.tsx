@@ -7,10 +7,10 @@ import {
   type ClientePorCobrar,
   type FiltroCobros,
 } from '../utils/cobros';
-import { construirUrl, mensajeRecordatorioCobro } from '../utils/whatsapp';
+import { tarjetaRecordatorioCliente, type DatosTarjeta } from '../utils/tarjetas';
+import { CompartirImagenModal } from './CompartirImagenModal';
 import { etiquetaCuota } from '../utils/documentosPrestamo';
 import { formatCurrency, formatTelefono } from '../utils/sanitizer';
-import { telefonoParaWhatsapp } from '../utils/validacion';
 import { MessageCircle, Phone, X } from 'lucide-react';
 
 interface CobrosPanelProps {
@@ -54,6 +54,7 @@ function tonoDias(dias: number): { punto: string; texto: string } {
  */
 export const CobrosPanel: React.FC<CobrosPanelProps> = ({ state, clientes, onVerPrestamo, onClose }) => {
   const [filtro, setFiltro] = useState<FiltroCobros>(leerFiltro);
+  const [tarjeta, setTarjeta] = useState<DatosTarjeta | null>(null);
 
   useEffect(() => {
     try {
@@ -151,7 +152,6 @@ export const CobrosPanel: React.FC<CobrosPanelProps> = ({ state, clientes, onVer
               {visibles.map((c) => {
                 const nombre = c.cliente?.nombre ?? 'Cliente sin asignar';
                 const telefono = c.cliente?.telefono ?? '';
-                const conWhatsapp = Boolean(telefono && telefonoParaWhatsapp(telefono));
                 const tono = tonoDias(c.primera.dias);
                 const detalle = c.cuotas.length > 1 ? `${c.cuotas.length} cuotas` : etiquetaCuota(c.primera.cuota, c.primera.prestamo);
                 return (
@@ -178,21 +178,16 @@ export const CobrosPanel: React.FC<CobrosPanelProps> = ({ state, clientes, onVer
                     </button>
 
                     <span className="absolute right-2 bottom-1.5 flex">
-                      {conWhatsapp ? (
-                        <a
-                          href={construirUrl(
-                            mensajeRecordatorioCobro(completos.get(c.clienteId) ?? c, state.settings),
-                            telefono,
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50"
-                          aria-label={`Recordar por WhatsApp a ${nombre}`}
-                          title="Recordar por WhatsApp"
-                        >
-                          <MessageCircle className="w-[18px] h-[18px]" />
-                        </a>
-                      ) : null}
+                      <button
+                        onClick={() =>
+                          setTarjeta(tarjetaRecordatorioCliente(completos.get(c.clienteId) ?? c, state.settings))
+                        }
+                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50"
+                        aria-label={`Recordar por WhatsApp a ${nombre}`}
+                        title="Recordar por WhatsApp"
+                      >
+                        <MessageCircle className="w-[18px] h-[18px]" />
+                      </button>
                       {telefono ? (
                         <a
                           href={`tel:${telefono}`}
@@ -211,6 +206,7 @@ export const CobrosPanel: React.FC<CobrosPanelProps> = ({ state, clientes, onVer
           )}
         </div>
       </div>
+      {tarjeta ? <CompartirImagenModal datos={tarjeta} onClose={() => setTarjeta(null)} /> : null}
     </div>
   );
 };

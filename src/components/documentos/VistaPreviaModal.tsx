@@ -14,6 +14,8 @@ import {
 import { construirUrl } from '../../utils/whatsapp';
 import { useFeedback, mensajeDeError } from '../feedback/contexto';
 import { FileDown, Printer, Share2, X } from 'lucide-react';
+import type { DatosTarjeta } from '../../utils/tarjetas';
+import { CompartirImagenModal } from '../CompartirImagenModal';
 
 export interface ContextoDocumento {
   id: string;
@@ -33,6 +35,11 @@ interface VistaPreviaModalProps {
   telefono?: string | null;
   /** Controles propios del documento (p. ej. la fecha del cuadre); no se imprimen. */
   controles?: React.ReactNode;
+  /**
+   * Si se da, el botón de WhatsApp manda esta tarjeta como imagen en vez
+   * del PDF (recibos de pago). El PDF se sigue pudiendo descargar.
+   */
+  imagenWhatsapp?: DatosTarjeta;
   onClose: () => void;
   children: (contexto: ContextoDocumento) => React.ReactNode;
 }
@@ -54,9 +61,11 @@ export const VistaPreviaModal: React.FC<VistaPreviaModalProps> = ({
   textoWhatsapp,
   telefono,
   controles,
+  imagenWhatsapp,
   onClose,
   children,
 }) => {
+  const [tarjetaAbierta, setTarjetaAbierta] = useState(false);
   const { error: avisarError, info: avisarInfo } = useFeedback();
   const [generando, setGenerando] = useState(false);
   const [compartiendo, setCompartiendo] = useState(false);
@@ -92,6 +101,10 @@ export const VistaPreviaModal: React.FC<VistaPreviaModalProps> = ({
    * descarga el PDF y se abre WhatsApp Web con el resumen para adjuntarlo.
    */
   const compartir = async () => {
+    if (imagenWhatsapp) {
+      setTarjetaAbierta(true);
+      return;
+    }
     setCompartiendo(true);
     try {
       const archivo = await generarPdfFile(documentElementId, filename, formato);
@@ -202,6 +215,9 @@ export const VistaPreviaModal: React.FC<VistaPreviaModalProps> = ({
           })}
         </div>
       </div>
+      {tarjetaAbierta && imagenWhatsapp ? (
+        <CompartirImagenModal datos={imagenWhatsapp} onClose={() => setTarjetaAbierta(false)} />
+      ) : null}
     </div>
   );
 };

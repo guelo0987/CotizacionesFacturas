@@ -15,10 +15,10 @@ const DESTACADO: Record<TonoTarjeta, { caja: string; etiqueta: string; monto: st
 export const TarjetaPago = React.forwardRef<HTMLDivElement, { datos: DatosTarjeta }>(({ datos }, ref) => {
   const tono = DESTACADO[datos.destacado.tono];
   return (
-    <div ref={ref} className="w-[340px] bg-white text-slate-900 px-6 py-6 font-sans" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div ref={ref} className="w-[320px] bg-white text-slate-900 px-5 py-6 font-sans" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
       <div className="text-center space-y-1">
         <div className="text-[15px] font-extrabold uppercase tracking-wide leading-tight">{datos.negocio}</div>
-        <div className="text-[24px] font-black uppercase leading-tight">{datos.titulo}</div>
+        <div className="text-[22px] font-black uppercase leading-tight">{datos.titulo}</div>
         <div className="text-[12px] text-slate-400 break-words">Nº {datos.numero}</div>
       </div>
 

@@ -76,7 +76,7 @@ export const CompartirImagenModal: React.FC<Props> = ({ datos, onClose }) => {
         role="dialog"
         aria-modal="true"
         aria-label={`${datos.titulo} por WhatsApp`}
-        className="bg-slate-100 rounded-2xl shadow-2xl my-4 w-full max-w-[372px] flex flex-col max-h-[94vh]"
+        className="bg-slate-100 rounded-2xl shadow-2xl my-4 w-full max-w-[360px] flex flex-col max-h-[94vh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 px-4 py-3 bg-white rounded-t-2xl border-b border-slate-200">
@@ -86,7 +86,7 @@ export const CompartirImagenModal: React.FC<Props> = ({ datos, onClose }) => {
           </button>
         </div>
 
-        <div className="overflow-y-auto p-4 flex justify-center">
+        <div className="overflow-y-auto p-3 flex justify-center">
           <div className="rounded-xl overflow-hidden shadow-md">
             <TarjetaPago ref={tarjeta} datos={datos} />
           </div>

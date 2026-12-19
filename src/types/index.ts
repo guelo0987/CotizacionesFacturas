@@ -77,6 +77,8 @@ export interface Cliente {
   /** Rutas en el bucket privado `fotos-clientes`; se ven con enlace firmado. */
   foto_cedula_frente?: string | null;
   foto_cedula_detras?: string | null;
+  /** De 1 a 5 estrellas, con un decimal. Vacía si no se ha calificado. */
+  calificacion?: number | null;
 }
 
 /** Cuál de las dos fotos de la cédula. */
@@ -274,6 +276,47 @@ export interface BusinessSettings {
   currency: string; // RD$
 }
 
+/**
+ * Dinero que el dueño mete al negocio o saca de él.
+ *
+ * - `aporte`: capital nuevo de su bolsillo.
+ * - `reinversion`: ganancia que pasa a ser capital.
+ * - `retiro_ganancia`: ganancia que se lleva.
+ * - `retiro_capital`: capital que saca del negocio.
+ */
+export type TipoMovimientoCapital = 'aporte' | 'reinversion' | 'retiro_ganancia' | 'retiro_capital';
+
+export interface MovimientoCapital {
+  id: string;
+  tipo: TipoMovimientoCapital;
+  monto: number;
+  /** Día del movimiento, AAAA-MM-DD. */
+  fecha: string;
+  nota: string | null;
+  created_at: string;
+}
+
+export type CategoriaGasto =
+  | 'transporte'
+  | 'materiales'
+  | 'comida'
+  | 'telefono'
+  | 'sueldos'
+  | 'alquiler'
+  | 'servicios'
+  | 'otro';
+
+export interface Gasto {
+  id: string;
+  categoria: CategoriaGasto;
+  descripcion: string;
+  monto: number;
+  /** Día del gasto, AAAA-MM-DD. */
+  fecha: string;
+  metodo: MetodoCobro;
+  created_at: string;
+}
+
 export interface AppState {
   settings: BusinessSettings;
   clientes: Cliente[];
@@ -283,6 +326,8 @@ export interface AppState {
   prestamos: Prestamo[];
   pagos: Pago[];
   movimientosCredito: MovimientoCredito[];
+  movimientosCapital: MovimientoCapital[];
+  gastos: Gasto[];
 }
 
-export type TabType = 'inicio' | 'clientes' | 'documentos' | 'prestamos';
+export type TabType = 'inicio' | 'clientes' | 'documentos' | 'prestamos' | 'caja';

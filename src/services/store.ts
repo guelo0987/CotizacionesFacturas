@@ -31,6 +31,8 @@ export const ESTADO_VACIO: AppState = {
   prestamos: [],
   pagos: [],
   movimientosCredito: [],
+  movimientosCapital: [],
+  gastos: [],
 };
 
 function claveDe(userId: string): string {
@@ -56,6 +58,8 @@ export function leerCache(userId: string): AppState | null {
       prestamos: parsed.prestamos ?? [],
       pagos: parsed.pagos ?? [],
       movimientosCredito: parsed.movimientosCredito ?? [],
+      movimientosCapital: parsed.movimientosCapital ?? [],
+      gastos: parsed.gastos ?? [],
     };
   } catch {
     // Una caché corrupta no debe impedir usar la aplicación

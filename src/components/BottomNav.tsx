@@ -1,6 +1,6 @@
 import React from 'react';
 import type { TabType } from '../types';
-import { LayoutDashboard, Users, FileText, Landmark } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, Landmark, Wallet } from 'lucide-react';
 
 interface BottomNavProps {
   activeTab: TabType;
@@ -29,11 +29,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab })
       label: 'Préstamos',
       icon: <Landmark className="w-5 h-5" />,
     },
+    {
+      id: 'caja',
+      label: 'Caja',
+      icon: <Wallet className="w-5 h-5" />,
+    },
   ];
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-md border-t border-slate-200 pb-safe shadow-lg">
-      <div className="max-w-4xl mx-auto flex items-center justify-around h-16 px-2">
+      <div className="max-w-4xl mx-auto flex items-center justify-around h-16 px-1 sm:px-2">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           return (
@@ -50,7 +55,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab })
                 <span className="absolute top-0 w-10 h-1 bg-emerald-600 rounded-b-full shadow-sm" />
               ) : null}
               {item.icon}
-              <span className="text-xs font-medium leading-none tracking-tight">{item.label}</span>
+              <span className="text-[11px] sm:text-xs font-medium leading-none tracking-tight">{item.label}</span>
             </button>
           );
         })}

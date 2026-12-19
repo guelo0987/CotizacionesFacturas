@@ -85,6 +85,7 @@ export const CuadreA4: React.FC<Props> = ({ id, cuadre, settings }) => {
           <div className="font-bold uppercase tracking-wider text-slate-500 text-[10px]">Salidas</div>
           <Fila etiqueta="Préstamos entregados" valor={salidas.prestamosEntregados} />
           <Fila etiqueta="Devoluciones de saldo" valor={salidas.devoluciones} />
+          {salidas.gastos > 0 ? <Fila etiqueta="Gastos" valor={salidas.gastos} /> : null}
           <Fila etiqueta="Total" valor={salidas.total} fuerte />
         </div>
       </div>
@@ -271,6 +272,7 @@ export const CuadreTermico: React.FC<Props & { formato: FormatoImpresion }> = ({
         <div className="font-bold uppercase">Salidas</div>
         <FilaTermica etiqueta="Préstamos entregados:" valor={monto(salidas.prestamosEntregados)} />
         <FilaTermica etiqueta="Devoluciones:" valor={monto(salidas.devoluciones)} />
+        {salidas.gastos > 0 ? <FilaTermica etiqueta="Gastos:" valor={monto(salidas.gastos)} /> : null}
         <FilaTermica etiqueta="Total salidas:" valor={monto(salidas.total)} fuerte />
         <div className={`${titulo} font-bold flex justify-between gap-2 pt-1 border-t border-black`}>
           <span>NETO:</span>

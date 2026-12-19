@@ -283,6 +283,7 @@ export function mensajeCuadre(cuadre: Cuadre, settings?: BusinessSettings): stri
       msg += `   · Préstamos entregados: ${formatCurrency(salidas.prestamosEntregados)}\n`;
     }
     if (salidas.devoluciones > 0) msg += `   · Devoluciones: ${formatCurrency(salidas.devoluciones)}\n`;
+    if (salidas.gastos > 0) msg += `   · Gastos: ${formatCurrency(salidas.gastos)}\n`;
   }
   msg += `📊 *Neto del día:* ${formatCurrency(cuadre.neto)}\n\n`;
   msg += `*Por método:*\n`;

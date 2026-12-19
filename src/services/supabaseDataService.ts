@@ -6,6 +6,8 @@ import type {
   LadoCedula,
   Cotizacion,
   Factura,
+  Gasto,
+  MovimientoCapital,
   LineaDocumento,
   MetodoCobro,
   MetodoPago,
@@ -802,6 +804,86 @@ export const supabaseDataService = {
 
     if (error) throw traducir(error, 'devolver el saldo a favor');
     return data as MovimientoCredito;
+  },
+
+  // ===================================================================
+  // Mi Caja: capital del dueño
+  // ===================================================================
+
+  async fetchMovimientosCapital(): Promise<MovimientoCapital[]> {
+    const supabase = requireSupabaseClient();
+    const filas = await traerTodo<MovimientoCapital>(
+      (desde, hasta) =>
+        supabase
+          .from('movimientos_capital')
+          .select('id, tipo, monto, fecha, nota, created_at', { count: 'exact' })
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(desde, hasta),
+      'cargar los movimientos de capital'
+    );
+    return filas.map((m) => ({ ...m, monto: Number(m.monto) || 0 }));
+  },
+
+  async crearMovimientoCapital(
+    movimiento: Pick<MovimientoCapital, 'tipo' | 'monto' | 'fecha' | 'nota'>
+  ): Promise<MovimientoCapital> {
+    const supabase = requireSupabaseClient();
+    const creado = lanzarSiFalla(
+      await supabase
+        .from('movimientos_capital')
+        .insert([movimiento])
+        .select('id, tipo, monto, fecha, nota, created_at')
+        .single(),
+      'guardar el movimiento'
+    ) as MovimientoCapital;
+    return { ...creado, monto: Number(creado.monto) || 0 };
+  },
+
+  async borrarMovimientoCapital(id: string): Promise<void> {
+    const supabase = requireSupabaseClient();
+    const { error } = await supabase.from('movimientos_capital').delete().eq('id', id);
+    if (error) throw traducir(error, 'borrar el movimiento');
+  },
+
+  // ===================================================================
+  // Gastos
+  // ===================================================================
+
+  async fetchGastos(): Promise<Gasto[]> {
+    const supabase = requireSupabaseClient();
+    const filas = await traerTodo<Gasto>(
+      (desde, hasta) =>
+        supabase
+          .from('gastos')
+          .select('id, categoria, descripcion, monto, fecha, metodo, created_at', { count: 'exact' })
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(desde, hasta),
+      'cargar los gastos'
+    );
+    return filas.map((g) => ({ ...g, monto: Number(g.monto) || 0 }));
+  },
+
+  async guardarGasto(
+    gasto: Pick<Gasto, 'categoria' | 'descripcion' | 'monto' | 'fecha' | 'metodo'>,
+    id?: string
+  ): Promise<Gasto> {
+    const supabase = requireSupabaseClient();
+    const columnas = 'id, categoria, descripcion, monto, fecha, metodo, created_at';
+    const guardado = lanzarSiFalla(
+      id
+        ? await supabase.from('gastos').update(gasto).eq('id', id).select(columnas).single()
+        : await supabase.from('gastos').insert([gasto]).select(columnas).single(),
+      'guardar el gasto'
+    ) as Gasto;
+    return { ...guardado, monto: Number(guardado.monto) || 0 };
+  },
+
+  async borrarGasto(id: string): Promise<void> {
+    const supabase = requireSupabaseClient();
+    const { error } = await supabase.from('gastos').delete().eq('id', id);
+    if (error) throw traducir(error, 'borrar el gasto');
   },
 
   // ===================================================================

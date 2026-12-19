@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { AppState, Cliente, LadoCedula, MetodoCobro, MovimientoCredito } from '../types';
 import { FotosCedula } from './FotosCedula';
+import { CalificacionCorta, SelectorEstrellas } from './Estrellas';
 import { capitalPendiente, esRedito } from '../utils/documentosPrestamo';
 import type { SolicitudApertura } from '../App';
 import { formatCurrency, formatDate, formatDocumento, formatTelefono } from '../utils/sanitizer';
@@ -66,6 +67,8 @@ interface ClientsViewProps {
   onDevolverSaldo: OperacionCredito;
   onSubirFoto: (cliente: Cliente, lado: LadoCedula, archivo: File) => Promise<void>;
   onQuitarFoto: (cliente: Cliente, lado: LadoCedula) => Promise<void>;
+  /** Guarda en el acto las estrellas que se tocan en la ficha. */
+  onCalificar: (cliente: Cliente, calificacion: number | null) => Promise<void>;
 }
 
 const METODOS_COBRO: { valor: MetodoCobro; etiqueta: string }[] = [
@@ -82,6 +85,7 @@ const FORM_VACIO = {
   direccion: '',
   documento: '',
   notas: '',
+  calificacion: null as number | null,
 };
 
 export const ClientsView: React.FC<ClientsViewProps> = ({
@@ -94,6 +98,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   onDevolverSaldo,
   onSubirFoto,
   onQuitarFoto,
+  onCalificar,
 }) => {
   const [search, setSearch] = useState('');
   // Saldo a favor: formulario de anticipo o devolución y comprobante abierto
@@ -215,6 +220,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       direccion: cliente.direccion ?? '',
       documento: cliente.documento ?? '',
       notas: cliente.notas ?? '',
+      calificacion: cliente.calificacion ?? null,
     });
     setErrorForm('');
     setIsModalOpen(true);
@@ -257,6 +263,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       direccion: limpiarTexto(formData.direccion, 250),
       documento,
       notas: limpiarTextoMultilinea(formData.notas, 1000),
+      calificacion: formData.calificacion,
     };
 
     const ok = await ejecutar(async () => {
@@ -355,14 +362,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="space-y-0.5 min-w-0">
-                    <h3 className="font-bold text-slate-800 text-sm group-hover:text-emerald-700 transition-colors truncate">
-                      {cliente.nombre}
-                      {!cliente.activo ? (
-                        <span className="ml-2 text-[10px] font-bold uppercase text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
-                          Desactivado
-                        </span>
-                      ) : null}
-                    </h3>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h3 className="font-bold text-slate-800 text-sm group-hover:text-emerald-700 transition-colors truncate">
+                        {cliente.nombre}
+                        {!cliente.activo ? (
+                          <span className="ml-2 text-[10px] font-bold uppercase text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                            Desactivado
+                          </span>
+                        ) : null}
+                      </h3>
+                      <CalificacionCorta valor={cliente.calificacion} />
+                    </div>
                     {cliente.documento ? (
                       <p className="text-xs text-slate-500 font-mono flex items-center gap-1">
                         <Building className="w-3 h-3 text-slate-400" />
@@ -574,6 +584,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 />
               </div>
 
+              <div>
+                <label htmlFor="cli-calificacion" className="block text-sm font-semibold text-slate-700 mb-1">
+                  Calificación <span className="font-normal text-slate-500">(opcional)</span>
+                </label>
+                <SelectorEstrellas
+                  id="cli-calificacion"
+                  valor={formData.calificacion}
+                  onChange={(calificacion) => setFormData((previo) => ({ ...previo, calificacion }))}
+                />
+              </div>
+
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
@@ -654,6 +675,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     </span>
                   </div>
                 ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Calificación</span>
+                <SelectorEstrellas
+                  valor={selectedCliente.calificacion}
+                  tam={26}
+                  onChange={(calificacion) => void ejecutar(() => onCalificar(selectedCliente, calificacion))}
+                />
               </div>
 
               <FotosCedula cliente={selectedCliente} onSubir={onSubirFoto} onQuitar={onQuitarFoto} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calcularCuadre, horaDe, moverDia, type DatosCuadre } from './cuadre';
-import type { Cliente, Cotizacion, Cuota, Factura, MovimientoCredito, Pago, Prestamo } from '../types';
+import type { Cliente, Cotizacion, Cuota, Factura, Gasto, MovimientoCredito, Pago, Prestamo } from '../types';
 
 const RD = 'America/Santo_Domingo';
 const DIA = '2026-11-11';
@@ -76,7 +76,7 @@ describe('cuadre del día', () => {
   });
 
   it('suma lo que salió: préstamos entregados y devoluciones', () => {
-    expect(c.salidas).toEqual({ prestamosEntregados: 5000, devoluciones: 150, total: 5150 });
+    expect(c.salidas).toEqual({ prestamosEntregados: 5000, devoluciones: 150, gastos: 0, total: 5150 });
     expect(c.neto).toBe(-1220);
   });
 
@@ -145,5 +145,51 @@ describe('utilidades del cuadre', () => {
     expect(moverDia('2026-11-11', -1)).toBe('2026-11-10');
     expect(moverDia('2026-12-31', 1)).toBe('2027-01-01');
     expect(moverDia('2026-03-01', -1)).toBe('2026-02-28');
+  });
+});
+
+describe('gastos en el cuadre', () => {
+  const gasto = (id: string, fecha: string, monto: number, extra: Partial<Gasto> = {}): Gasto => ({
+    id,
+    categoria: 'transporte',
+    descripcion: '',
+    monto,
+    fecha,
+    metodo: 'efectivo',
+    created_at: `${fecha}T18:00:00+00:00`,
+    ...extra,
+  });
+  const conGastos: DatosCuadre = {
+    ...datos,
+    gastos: [
+      gasto('g1', DIA, 500, { descripcion: 'Gasolina de la moto' }),
+      gasto('g2', DIA, 250, { categoria: 'comida', metodo: 'transferencia' }),
+      gasto('g3', '2026-11-10', 9999),
+    ],
+  };
+  const c = calcularCuadre(conGastos, DIA, RD);
+
+  it('los gastos del día salen como salida', () => {
+    expect(c.salidas).toEqual({ prestamosEntregados: 5000, devoluciones: 150, gastos: 750, total: 5900 });
+    expect(c.neto).toBe(3930 - 5900);
+  });
+
+  it('cada gasto resta de su método', () => {
+    const efectivo = c.porMetodo.find((f) => f.metodo === 'efectivo')!;
+    const sinGastos = calcularCuadre(datos, DIA, RD).porMetodo.find((f) => f.metodo === 'efectivo')!;
+    expect(efectivo.salidas).toBe(sinGastos.salidas + 500);
+    expect(c.porMetodo.find((f) => f.metodo === 'transferencia')!.salidas).toBe(250);
+  });
+
+  it('el renglón dice la categoría y lo que se escribió', () => {
+    const r = c.renglones.find((x) => x.id === 'g1')!;
+    expect(r).toMatchObject({
+      tipo: 'gasto',
+      cliente: 'Gasto',
+      concepto: 'Transporte y gasolina · Gasolina de la moto',
+      salida: 500,
+    });
+    expect(c.renglones.find((x) => x.id === 'g2')!.concepto).toBe('Comida');
+    expect(c.renglones.some((x) => x.id === 'g3')).toBe(false);
   });
 });

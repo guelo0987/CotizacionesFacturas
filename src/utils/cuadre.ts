@@ -1,7 +1,8 @@
-import type { AppState, MetodoCobro, MetodoPago } from '../types';
+import type { AppState, Gasto, MetodoCobro, MetodoPago } from '../types';
 import { ZONA_NEGOCIO, diaLocal } from './sanitizer';
 import { redondearDinero } from './validacion';
 import { etiquetaCuota, plazoPrestamo, referenciaPrestamo } from './documentosPrestamo';
+import { CATEGORIAS_GASTO } from './gastos';
 
 /**
  * Cuadre del día: cuánto dinero entró y salió en una fecha.
@@ -15,9 +16,9 @@ import { etiquetaCuota, plazoPrestamo, referenciaPrestamo } from './documentosPr
 export type DatosCuadre = Pick<
   AppState,
   'clientes' | 'cotizaciones' | 'facturas' | 'prestamos' | 'pagos' | 'movimientosCredito'
->;
+> & { gastos?: Gasto[] };
 
-export type TipoRenglonCuadre = 'cuota' | 'saldo' | 'factura' | 'anticipo' | 'devolucion' | 'prestamo';
+export type TipoRenglonCuadre = 'cuota' | 'saldo' | 'factura' | 'anticipo' | 'devolucion' | 'prestamo' | 'gasto';
 
 export interface RenglonCuadre {
   id: string;
@@ -59,6 +60,7 @@ export interface Cuadre {
   salidas: {
     prestamosEntregados: number;
     devoluciones: number;
+    gastos: number;
     total: number;
   };
   neto: number;
@@ -202,6 +204,26 @@ export function calcularCuadre(datos: DatosCuadre, dia: string, zonaHoraria: str
     });
   }
 
+  // Gastos del negocio: salen el día anotado, con el método con que se pagaron
+  for (const gasto of datos.gastos ?? []) {
+    if (gasto.fecha !== dia) continue;
+    const categoria = CATEGORIAS_GASTO[gasto.categoria] ?? 'Gasto';
+    const descripcion = gasto.descripcion?.trim();
+    renglones.push({
+      id: gasto.id,
+      fecha: gasto.created_at && delDia(gasto.created_at) ? gasto.created_at : `${dia}T00:00:00`,
+      tipo: 'gasto',
+      cliente: 'Gasto',
+      concepto: descripcion ? `${categoria} · ${descripcion}` : categoria,
+      metodo: gasto.metodo,
+      entrada: 0,
+      salida: Number(gasto.monto) || 0,
+      mora: 0,
+      creditoUsado: 0,
+      excedente: 0,
+    });
+  }
+
   renglones.sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha) || a.id.localeCompare(b.id));
 
   const deTipo = (...tipos: TipoRenglonCuadre[]) => renglones.filter((r) => tipos.includes(r.tipo));
@@ -215,6 +237,7 @@ export function calcularCuadre(datos: DatosCuadre, dia: string, zonaHoraria: str
   const salidas = {
     prestamosEntregados: suma(deTipo('prestamo').map((r) => r.salida)),
     devoluciones: suma(deTipo('devolucion').map((r) => r.salida)),
+    gastos: suma(deTipo('gasto').map((r) => r.salida)),
     total: suma(renglones.map((r) => r.salida)),
   };
 

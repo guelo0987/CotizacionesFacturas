@@ -6,11 +6,13 @@ import type {
   Cliente,
   Cotizacion,
   Factura,
+  Gasto,
   LadoCedula,
   LineaDocumento,
   MetodoCobro,
   MetodoPago,
   ModoMora,
+  MovimientoCapital,
   MovimientoCredito,
   Pago,
   Prestamo,
@@ -38,6 +40,8 @@ import { ConfiguracionFaltanteView } from './components/ConfiguracionFaltanteVie
 import { TutorialModal } from './components/TutorialModal';
 import { ReportesModal } from './components/ReportesModal';
 import { CobrosPanel } from './components/CobrosPanel';
+import { CajaView } from './components/caja/CajaView';
+import { MOVIMIENTOS_CAPITAL } from './utils/caja';
 
 const PdfModal = lazy(() =>
   import('./components/PdfModal').then((module) => ({ default: module.PdfModal }))
@@ -168,6 +172,8 @@ export function App() {
           prestamos,
           pagos,
           movimientosCredito,
+          movimientosCapital,
+          gastos,
         ] = await Promise.all([
           supabaseDataService.fetchConfiguracion(),
           supabaseDataService.fetchClientes(),
@@ -177,6 +183,8 @@ export function App() {
           supabaseDataService.fetchPrestamos(),
           supabaseDataService.fetchPagos(),
           supabaseDataService.fetchMovimientosCredito(),
+          supabaseDataService.fetchMovimientosCapital(),
+          supabaseDataService.fetchGastos(),
         ]);
 
         // Se confía en lo que devuelve el servidor. El patrón anterior
@@ -191,6 +199,8 @@ export function App() {
           prestamos,
           pagos,
           movimientosCredito,
+          movimientosCapital,
+          gastos,
         }));
       } catch (e) {
         avisarError(mensajeDeError(e));
@@ -304,6 +314,51 @@ export function App() {
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     }));
     exito('Cliente actualizado.');
+  };
+
+  /** Sólo la calificación: una ficha abierta desde antes no pisa lo demás. */
+  const handleCalificarCliente = async (cliente: Cliente, calificacion: number | null) => {
+    const actualizado = await supabaseDataService.updateCliente(cliente.id, { calificacion });
+    reemplazarCliente(actualizado);
+    exito(calificacion === null ? 'Calificación quitada.' : 'Calificación guardada.');
+  };
+
+  // -------------------------------------------------------------------
+  // Mi Caja y gastos
+  // -------------------------------------------------------------------
+  const handleCrearMovimientoCapital = async (
+    movimiento: Pick<MovimientoCapital, 'tipo' | 'monto' | 'fecha' | 'nota'>
+  ) => {
+    const creado = await supabaseDataService.crearMovimientoCapital(movimiento);
+    setState((prev) => ({ ...prev, movimientosCapital: [...prev.movimientosCapital, creado] }));
+    exito(`${MOVIMIENTOS_CAPITAL[creado.tipo].titulo} guardado.`);
+  };
+
+  const handleBorrarMovimientoCapital = async (movimiento: MovimientoCapital) => {
+    await supabaseDataService.borrarMovimientoCapital(movimiento.id);
+    setState((prev) => ({
+      ...prev,
+      movimientosCapital: prev.movimientosCapital.filter((m) => m.id !== movimiento.id),
+    }));
+    exito('Movimiento borrado.');
+  };
+
+  const handleGuardarGasto = async (
+    gasto: Pick<Gasto, 'categoria' | 'descripcion' | 'monto' | 'fecha' | 'metodo'>,
+    id?: string
+  ) => {
+    const guardado = await supabaseDataService.guardarGasto(gasto, id);
+    setState((prev) => ({
+      ...prev,
+      gastos: id ? prev.gastos.map((g) => (g.id === id ? guardado : g)) : [...prev.gastos, guardado],
+    }));
+    exito(id ? 'Gasto actualizado.' : 'Gasto guardado.');
+  };
+
+  const handleBorrarGasto = async (gasto: Gasto) => {
+    await supabaseDataService.borrarGasto(gasto.id);
+    setState((prev) => ({ ...prev, gastos: prev.gastos.filter((g) => g.id !== gasto.id) }));
+    exito('Gasto borrado.');
   };
 
   const reemplazarCliente = (actualizado: Cliente) =>
@@ -903,6 +958,7 @@ export function App() {
             onDevolverSaldo={handleDevolverSaldo}
             onSubirFoto={handleSubirFoto}
             onQuitarFoto={handleQuitarFoto}
+            onCalificar={handleCalificarCliente}
           />
         ) : null}
 
@@ -930,6 +986,16 @@ export function App() {
             onConfigurarMora={handleConfigurarMora}
             onSaldarPrestamo={handleSaldarPrestamo}
             onDeletePrestamo={handleDeletePrestamo}
+          />
+        ) : null}
+
+        {activeTab === 'caja' ? (
+          <CajaView
+            state={state}
+            onCrearMovimiento={handleCrearMovimientoCapital}
+            onBorrarMovimiento={handleBorrarMovimientoCapital}
+            onGuardarGasto={handleGuardarGasto}
+            onBorrarGasto={handleBorrarGasto}
           />
         ) : null}
       </main>
